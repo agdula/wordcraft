@@ -2121,9 +2121,9 @@ fn the_ribbon_boxes_name_themselves_for_a_screen_reader() {
 }
 
 /// All title-bar inputs have accessible names. Clicking the title opens Rename Document, and
-/// clicking Account opens Backstage options.
+/// the personalized title bar omits Account and Discord.
 #[test]
-fn title_and_account_buttons_work() {
+fn title_buttons_and_rename_work_without_social_or_account() {
     use egui::accesskit::Role;
     use egui_kittest::kittest::Queryable;
     let mut h = harness(app());
@@ -2136,8 +2136,6 @@ fn title_and_account_buttons_work() {
         (Role::Button, "Undo History"),
         (Role::Button, "Customize Quick Access Toolbar"),
         (Role::Button, "Document1 \u{2014} Not saved"),
-        (Role::Button, "Discord"),
-        (Role::Button, "WordCraft User"),
     ] {
         assert!(h.query_by_role_and_label(role, label).is_some(), "title bar missing {role:?} {label:?}");
     }
@@ -2185,12 +2183,8 @@ fn title_and_account_buttons_work() {
     assert!(h.state().dialog_host.open_dialogs().is_empty());
     assert_eq!(h.state().title_stem(), long_name.trim());
 
-    h.get_by_role_and_label(Role::Button, "WordCraft User").click();
-    h.run_steps(2);
-    assert!(h.state().ui.backstage);
-    assert_eq!(h.state().ui.backstage_page, "options");
-    assert_eq!(h.state().ui.options_pane, "general");
-    assert!(h.query_by_label("User name:").is_some());
+    assert!(h.query_by_role_and_label(Role::Button, "WordCraft User").is_none());
+    assert!(h.query_by_role_and_label(Role::Button, "Discord").is_none());
 }
 
 /// A pointer drag on a pane's resize edge leaves no keyboard focus behind, so Ctrl and
@@ -5084,6 +5078,7 @@ fn personal_title_bar_has_no_account_or_social_button() {
     let mut h = harness(a);
     h.run_steps(4);
     assert!(h.query_by_label("Account").is_none());
+    assert!(h.query_by_label("WordCraft User").is_none());
     assert!(h.query_by_label("Discord").is_none());
     assert!(h.state_mut().run("ui.discord", json!({})).is_err());
 }
