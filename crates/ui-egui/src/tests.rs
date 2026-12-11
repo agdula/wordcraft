@@ -5080,7 +5080,7 @@ fn autosave_leaves_a_file_another_program_changed() {
 
 #[test]
 fn personal_title_bar_has_no_account_or_social_button() {
-    let mut a = app();
+    let a = app();
     let mut h = harness(a);
     h.run_steps(4);
     assert!(h.query_by_label("Account").is_none());

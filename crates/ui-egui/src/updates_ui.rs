@@ -19,10 +19,20 @@ impl WordApp {
     pub fn set_startup_update_check(&mut self, _on: bool) {}
 }
 
-pub(crate) fn check(_app: &mut WordApp) {}
+pub(crate) fn check(_app: &mut WordApp) {
+    #[cfg(test)]
+    _app.updates_rt.stub_calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+}
 
 #[derive(Default)]
-pub(crate) struct Runtime {}
+pub(crate) struct Runtime {
+    #[cfg(test)]
+    pub(crate) stub_calls: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+}
+#[cfg(test)]
+impl WordApp {
+    pub fn stub_update_check(&mut self) {}
+}
 pub(crate) fn tick(app: &mut WordApp, _ctx: &egui::Context) {
     let _ = &app.updates_rt;
 }
