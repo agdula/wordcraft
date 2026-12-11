@@ -160,7 +160,6 @@ fn activated<K, E>(events: Vec<CollectionEvent<K, E>>) -> Vec<K> {
 struct MenuChoice {
     page: RefCell<Option<&'static str>>,
     about: Cell<bool>,
-    discord: Cell<bool>,
 }
 
 /// The File page, shown in the shell's page slot: the side menu and the active page. Without a
@@ -213,9 +212,6 @@ pub(crate) fn show(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp) {
     }
     if choice.about.get() {
         let _ = crate::dialogs::open(app, "about", &json!({}));
-    }
-    if choice.discord.get() {
-        let _ = app.run("ui.discord", json!({}));
     }
 }
 
