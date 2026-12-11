@@ -24,3 +24,7 @@ wordcraft-control-key = { workspace = true }
 # the agent folders and the app's saved agent settings, read as its settings store reads them.
 craft = { workspace = true, features = ["automation", "automation-agents", "control", "settings"] }
 serde = { workspace = true }
+
+[target.'cfg(windows)'.dev-dependencies]
+# Token fixtures use the production owner-only ACL writer on Windows.
+craft = { workspace = true, features = ["platform"] }

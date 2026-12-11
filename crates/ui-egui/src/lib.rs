@@ -5,17 +5,7 @@
 //! the menus, ribbon, shortcuts, control channel and MCP all reach the same behaviour.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
-/// WordCraft as craft-update knows it, with its 128 px icon and accent colour: the update
-/// prompt shows both, and an AppImage's menu entry gets the icon.
-#[cfg(not(target_arch = "wasm32"))]
-pub const UPDATE_APP: craft::update::app::App = craft::update::app::App {
-    icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.wordcraft.png")),
-    accent: Some([0x3f, 0x5f, 0xe0]),
-    ..craft::update::suite::WORDCRAFT
-};
-
-/// WordCraft as the host and the theme pins know it. [`UPDATE_APP`] stays beside it: the updater
-/// takes that type, which carries the icon and accent this one has no place for.
+/// Application identity used by the local window host.
 pub const APP: craft::host::AppInfo = craft::host::AppInfo { id: "wordcraft", name: "WordCraft", version: env!("CARGO_PKG_VERSION") };
 
 /// An English UI string in the current interface language ([`i18n::t`]).
@@ -78,7 +68,6 @@ pub mod table_pen;
 pub mod table_resize;
 pub mod theme;
 mod undo_marks;
-pub mod updates_ui;
 pub mod widgets;
 pub mod window_geometry;
 mod window_ui;
@@ -453,8 +442,6 @@ pub struct WordApp {
     /// Focus (#1678): the ribbon is dropped down from the Focus bar, over the page. The shell
     /// owns the flag while it draws; the app reads it back after each pass.
     pub(crate) ribbon_dropped: bool,
-    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
-    pub(crate) updates_rt: updates_ui::Runtime,
     /// The documents (by id) the missing-fonts download box has been considered for
     /// ([`font_download::tick`]), in every window.
     pub(crate) font_notice_seen: Vec<u64>,

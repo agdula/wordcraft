@@ -1,4 +1,4 @@
-use super::{Status, WordApp, canvas, chrome, documents, panes, read_aloud, ribbon, updates_ui, zotero};
+use super::{Status, WordApp, canvas, chrome, documents, panes, read_aloud, ribbon, zotero};
 use craft::platform::clock::monotonic_ms;
 use craft::theme::variant::Tone;
 use craft::ui::bars::StatusMessage;
@@ -207,8 +207,6 @@ impl WordApp {
         let moved = |app: &WordApp| app.windows.shown() != window;
         crate::font_download::tick(self);
         zotero::show_question(self);
-        // PLAN: assumed `updates_ui::run(app: &mut WordApp)` (shell-w13, sh.A20) opens the updater's dialogs on the host.
-        updates_ui::run(self);
         crate::dialogs::host::prepare(self);
         let had_dialogs = !self.dialog_host.is_empty();
         self.dialog_host.run(ui);

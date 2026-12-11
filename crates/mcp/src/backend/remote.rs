@@ -1,7 +1,7 @@
 //! The bridge to a running WordCraft app: a control-channel client over loopback TCP. Native only
 //! (the control channel and its client do not build for wasm32).
 
-use std::net::{IpAddr, Ipv4Addr, SocketAddr, ToSocketAddrs};
+use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::path::Path;
 
 use craft::automation::args::{EnvNames, FlagNames};
@@ -106,7 +106,7 @@ fn targets(addr: &str) -> std::io::Result<Vec<SocketAddr>> {
     {
         return Ok(vec![SocketAddr::new(APP_IP, port)]);
     }
-    Ok(addr.to_socket_addrs()?.collect())
+    Ok(vec![offline_control_addr(addr)?])
 }
 
 /// Why `addr` gets no token.
@@ -331,7 +331,18 @@ mod tests {
     /// Writes a token file as the app does: readable by its owner alone (the control-key reader refuses
     /// a file that group or others can read).
     fn write_token_file(path: &std::path::Path, contents: impl AsRef<[u8]>) {
+        #[cfg(not(windows))]
         std::fs::write(path, contents).unwrap();
+        #[cfg(windows)]
+        {
+            // Fixtures must satisfy the same Windows ACL check as production token files.
+            if path.exists() {
+                std::fs::write(path, contents).unwrap();
+            } else {
+                let owner = craft::platform::owner_only::current_user_sid().unwrap();
+                craft::platform::owner_only::create_private_file(path, &owner, contents.as_ref()).unwrap();
+            }
+        }
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
@@ -540,10 +551,11 @@ mod tests {
     fn no_token_for_other_hosts_and_a_clear_error() {
         // A LAN address: the token must not be read, and nothing is sent.
         let finder: TokenFinder = Box::new(|_| Err(Connect::Token("the token must not be read for another host".to_string())));
-        let mut r = Remote::connect_with("192.0.2.20:7981", finder).unwrap();
-        assert!(r.key_warning().is_some_and(|w| w.contains("not the app's address")));
-        let e = r.call("document.inspect", json!({})).unwrap_err();
-        assert!(e.contains("not the app's address") && e.contains("not sent"), "{e}");
+        let Err(error) = Remote::connect_with("192.0.2.20:7981", finder) else {
+            panic!("the offline build must reject a remote endpoint before reading its token");
+        };
+        let e = error.to_string();
+        assert!(e.contains("restricted to localhost") && e.contains("DNS is disabled"), "{e}");
     }
 
     #[test]
@@ -596,5 +608,34 @@ mod tests {
         r.client = None;
         assert_eq!(r.call("engine.execute", json!({"command": "file.new"})).unwrap(), json!(1));
         assert_eq!(app.seen.try_iter().count(), 1);
+    }
+}
+
+/// Personal offline policy: accept loopback literals and localhost, without DNS.
+fn offline_control_addr(addr: &str) -> std::io::Result<std::net::SocketAddr> {
+    let parsed = if let Some((host, port)) = addr.rsplit_once(':') {
+        if host.eq_ignore_ascii_case("localhost") {
+            port.parse::<u16>().ok().map(|p| std::net::SocketAddr::from(([127, 0, 0, 1], p)))
+        } else {
+            addr.parse::<std::net::SocketAddr>().ok()
+        }
+    } else {
+        None
+    };
+    parsed.filter(|sa| sa.ip().to_canonical().is_loopback()).ok_or_else(|| {
+        std::io::Error::new(std::io::ErrorKind::PermissionDenied, "Offline build: control connections are restricted to localhost; DNS is disabled")
+    })
+}
+
+#[cfg(test)]
+mod personal_offline_control_tests {
+    #[test]
+    fn offline_control_rejects_remote_addresses_before_dns() {
+        for addr in ["example.invalid:123", "192.0.2.1:123", "[2001:db8::1]:123", "localhost.evil:123"] {
+            assert_eq!(super::offline_control_addr(addr).unwrap_err().kind(), std::io::ErrorKind::PermissionDenied);
+        }
+        for addr in ["127.0.0.1:123", "localhost:123", "[::1]:123"] {
+            assert!(super::offline_control_addr(addr).unwrap().ip().is_loopback());
+        }
     }
 }

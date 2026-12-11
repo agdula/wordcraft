@@ -5086,10 +5086,8 @@ fn personal_title_bar_has_no_account_or_social_button() {
 #[test]
 fn centrally_managed_updates_never_open_a_dialog() {
     let mut a = app();
-    a.set_startup_update_check(true);
-    a.start_pending_update();
     for id in ["ui.checkForUpdates", "help.checkForUpdates"] {
-        a.run(id, json!({})).unwrap();
+        assert!(a.run(id, json!({})).is_err(), "removed updater command restored: {id}");
     }
     let mut h = harness(a);
     h.run_steps(12);

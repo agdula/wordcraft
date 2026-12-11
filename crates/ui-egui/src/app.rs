@@ -3,7 +3,7 @@ use super::state::{AutoSaveBlock, PromptSave, keeps_everything};
 use super::{
     DEFAULT_TAB, MAX_DICTIONARY, MAX_RECENT, SaveInFlight, Session, Status, Value, WordApp, applied_font, canvas, chrome, crop, dialogs, documents,
     file_dialogs, i18n, json, panes, printing, push_recent_font, read_aloud, recent_fonts_from, ribbon, system_clipboard, table_pen, theme,
-    updates_ui, window_ui, windows, zotero,
+    window_ui, windows, zotero,
 };
 use craft::platform::clock::monotonic_ms;
 use craft::theme::ComponentSet;
@@ -117,7 +117,6 @@ impl WordApp {
             printing: Default::default(),
             print_feedback_seen: None,
             print_gen: 0,
-            updates_rt: updates_ui::Runtime::default(),
             font_notice_seen: Vec::new(),
             font_notices: false,
             packs_rt: Default::default(),
@@ -357,7 +356,6 @@ impl WordApp {
             theme::set_dark_text_curve(ctx);
             self.ctx = Some(ctx.clone());
         }
-        updates_ui::tick(self, ctx);
         crate::language_packs::tick(self);
         // PDFs and prints show a page reference or a REF to a missing bookmark in the
         // interface's language, as Word prints them in its own.

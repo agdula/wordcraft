@@ -163,9 +163,6 @@ impl App {
         if let Some(file) = self.control.take() {
             file.remove();
         }
-        if !launch_profile::current().is_nightly() {
-            self.app.start_pending_update();
-        }
         if let Some(exit) = self.exit.take() {
             exit();
         }
@@ -648,12 +645,6 @@ fn main() -> eframe::Result {
     // Linux: before anything reads another program's AppImage variables, or a thread starts (#5653).
     #[cfg(target_os = "linux")]
     let start_over_failed = appimage_env::drop_inherited();
-    // Still carrying them, this process must never update itself: the update would replace the
-    // other program's file.
-    #[cfg(target_os = "linux")]
-    let updates_unsafe = start_over_failed.is_some();
-    #[cfg(not(target_os = "linux"))]
-    let updates_unsafe = false;
     // Before any thread or logger starts: re-exec on Linux glibc with MALLOC_TRIM_THRESHOLD_
     // fixed so large freed document/render buffers return to the OS.
     wordcraft_engine::malloc_tuning::apply();
@@ -938,16 +929,6 @@ fn main() -> eframe::Result {
         // the region check below reads the saved region the settings apply.
         if std::env::var("WORDCRAFT_FILE_DIALOG").is_ok_and(|v| v.trim().eq_ignore_ascii_case("builtin")) {
             app = app.with_fallback_chooser(true);
-        }
-        if nightly {
-            // The Launcher installs Nightly; Help › Check for Updates says so instead.
-            app.use_launcher_updates();
-        } else {
-            app.set_startup_update_check(true);
-            // After the preferences, so the reason it gives is in the interface language.
-            if updates_unsafe {
-                app.disable_self_update();
-            }
         }
         // Language packs from the suite's font store; an Install click is the person's own.
         // Nightly keeps its own store in the profile, so a pack installed there is not a
