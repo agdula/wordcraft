@@ -20,3 +20,15 @@ impl WordApp {
 }
 
 pub(crate) fn check(_app: &mut WordApp) {}
+
+#[derive(Default)]
+pub(crate) struct Runtime {}
+pub(crate) fn tick(app: &mut WordApp, _ctx: &egui::Context) {
+    let _ = &app.updates_rt;
+}
+pub(crate) fn run(app: &mut WordApp) {
+    let _ = &app.updates_rt;
+}
+impl WordApp {
+    pub fn use_launcher_updates(&mut self) {}
+}
