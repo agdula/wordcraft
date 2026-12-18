@@ -2090,7 +2090,7 @@ fn parse_opc_children(
             Event::GeneralRef(e) => {
                 let reference: &[u8] = e.as_ref();
                 let defined = matches!(reference, b"lt" | b"gt" | b"amp" | b"apos" | b"quot");
-                unknown_namespace |= !defined && !e.as_ref().starts_with(b"#");
+                unknown_namespace |= !defined && !reference.starts_with(b"#");
                 inventory_complete &= depth > 0 && (defined || e.resolve_char_ref().is_ok_and(|c| c.is_some_and(craft_xml::is_xml_char)));
             }
             Event::CData(_) => inventory_complete &= depth > 0,
