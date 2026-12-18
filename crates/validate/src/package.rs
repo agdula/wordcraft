@@ -332,9 +332,9 @@ pub(crate) fn load(bytes: &[u8], acc: &mut Acc) -> Option<Package> {
         // the whole match, so the name must be cloned first. Both come from the same table, keyed by
         // the same index, so the recovered name can never disagree with the entry that failed.
         let name = zip.name_for_index(i).and_then(Result::ok).map(|n| n.trim_start_matches('/').to_string());
-        let mut f = match zip.by_index(i) {
-            Ok(f) => f,
-            Err(_) => {
+        let (name, mut f) = match (name, zip.by_index(i)) {
+            (Some(name), Ok(f)) => (name, f),
+            (name, _) => {
                 let described = match &name {
                     Some(n) => format!("entry {i} ({n})"),
                     None => format!("entry {i}"),
@@ -357,13 +357,6 @@ pub(crate) fn load(bytes: &[u8], acc: &mut Acc) -> Option<Package> {
                 continue;
             }
         };
-        let Ok(name) = f.name() else {
-            acc.note(format!("entry {i} has an unreadable name and was not checked"));
-            acc.set_incomplete();
-            unknown_unreadable = true;
-            continue;
-        };
-        let name = name.trim_start_matches('/').to_string();
         if f.is_dir() {
             entries.push(blank_entry(name, true));
             continue;
