@@ -499,7 +499,8 @@ fn reader_rejects_truncated_latest_eocd() {
     assert!(zip::ZipArchive::new(Cursor::new(z.as_slice())).is_err());
     let r = run("instance 4 truncated latest EOCD", &z);
     assert_eq!(r.verdict, Verdict::Fail);
-    assert_eq!(rules(&r), ["PKG-NOT-ZIP"]);
+    assert_eq!(r.findings.len(), 1);
+    assert_eq!(count(&r, "PKG-NOT-ZIP"), 1);
 }
 
 // Instance 5: the advertised zip32 offset points four bytes before the real CDFH.
@@ -722,7 +723,8 @@ fn zip32_disk_count_must_agree_with_total() {
     assert!(zip::ZipArchive::new(Cursor::new(z.as_slice())).is_err());
     let r = run("extent on-disk count differs", &z);
     assert_eq!(r.verdict, Verdict::Fail);
-    assert_eq!(rules(&r), ["PKG-NOT-ZIP"]);
+    assert_eq!(r.findings.len(), 1);
+    assert_eq!(count(&r, "PKG-NOT-ZIP"), 1);
 }
 
 // The unwalked suffix remains unknown. Preserve proven prefix duplicates even when
