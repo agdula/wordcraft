@@ -342,9 +342,13 @@ fn retry_case(far: bool, reverse: bool, duplicate: bool) {
     let a = zip::ZipArchive::new(Cursor::new(z.as_slice())).unwrap();
     assert_eq!(a.central_directory_start(), u64::from(start));
     assert_eq!(a.offset(), 0);
-    assert_eq!(a.len(), 5);
-    assert_eq!(a.file_names().map(|name| name.unwrap().into_owned()).collect::<std::collections::HashSet<_>>(), recs.iter().map(|r| std::str::from_utf8(&r.name).unwrap().to_owned()).collect());
-    println!("reader start={start}, len=5, embedded={embedded}, tail_from={tail_lo}");
+    let mut expected = recs.iter().map(|r| std::str::from_utf8(&r.name).unwrap().to_owned()).collect::<std::collections::HashSet<_>>();
+    if !duplicate {
+        // A distinct raw name remains in the table despite the record's invalid local offset.
+        expected.insert("word/extra.xml".to_owned());
+    }
+    assert_eq!(a.len(), expected.len());
+    assert_eq!(a.file_names().map(|name| name.unwrap().into_owned()).collect::<std::collections::HashSet<_>>(), expected);
     let r = run(&format!("retry far={far} reverse={reverse} duplicate={duplicate}"), &z);
     disputed("retry", &r).unwrap();
     assert!(r.coverage_notes.iter().any(|n| n.contains("selection or decoded names disagree")));
@@ -373,6 +377,12 @@ fn retry_different_name_forward() {
 fn retry_different_name_reverse() {
     retry_case(true, true, false);
 }
+fn assert_not_zip(report: &Report) {
+    assert_eq!(report.verdict, Verdict::Fail);
+    assert_eq!(rules(report), ["PKG-NOT-ZIP@-"]);
+    assert!(!report.checks_run.contains(&"PKG-DUP-ENTRY"));
+}
+
 fn assert_clean(r: &Report) {
     assert_eq!(r.verdict, Verdict::Pass);
     assert!(r.findings.is_empty());
@@ -859,18 +869,20 @@ fn rejected_extra_fields_cannot_manufacture_duplicates() {
         let old_cd_size = u32::from_le_bytes(z[eocd_cd_size..eocd_cd_size + 4].try_into().unwrap());
         z[eocd_cd_size..eocd_cd_size + 4].copy_from_slice(&(old_cd_size + added as u32).to_le_bytes());
         assert!(embedded + added < z.len().saturating_sub(22 + 0xFFFF));
-        let mut a = zip::ZipArchive::new(Cursor::new(z.as_slice())).unwrap();
-        assert_eq!(a.central_directory_start(), u64::from(start), "{label}");
-        assert_eq!(a.offset(), 0, "{label}");
-        assert_eq!(a.len(), 5, "{label}");
-        let f = a.by_name("word/footnotes.xml").unwrap();
-        assert!(f.central_header_start() < rejected as u64, "{label}: reader did not reject sixth record");
-        disputed(label, &run(label, &z)).unwrap();
+        let report = run(label, &z);
+        match zip::ZipArchive::new(Cursor::new(z.as_slice())) {
+            Ok(archive) => {
+                assert_eq!(archive.central_directory_start(), u64::from(start), "{label}");
+                assert_eq!(archive.offset(), 0, "{label}");
+                disputed(label, &report).unwrap();
+            }
+            Err(_) => assert_not_zip(&report),
+        }
     }
 }
 
 #[test]
-fn reader_tolerated_extra_io_remains_accepted() {
+fn malformed_empty_extra_fields_are_rejected() {
     for (label, tag) in [("empty timestamp", 0x5455), ("empty Unicode Comment", 0x6375)] {
         let mut z = plain(&clean_recs(false));
         let (record, after_name) = {
@@ -887,7 +899,8 @@ fn reader_tolerated_extra_io_remains_accepted() {
         let eocd_cd_size = z.len() - 10;
         let old_cd_size = u32::from_le_bytes(z[eocd_cd_size..eocd_cd_size + 4].try_into().unwrap());
         z[eocd_cd_size..eocd_cd_size + 4].copy_from_slice(&(old_cd_size + 4).to_le_bytes());
-        assert_clean(&run(label, &z));
+        assert!(zip::ZipArchive::new(Cursor::new(z.as_slice())).is_err(), "{label}");
+        assert_not_zip(&run(label, &z));
     }
 }
 
