@@ -2543,7 +2543,7 @@ fn mutation_anchored_fixture_ignores_inherited_git_env_overrides() {
         let (vs, verified) = check_registry(&base_reg, None, &crate_root);
         assert!(vs.is_empty(), "{vs:?}");
         assert!(verified.verified_anchors.contains("probe-adverse"));
-        println!("{CHILD_DONE_MARKER}");
+        println!("\n{CHILD_DONE_MARKER}");
         return;
     }
 
@@ -2756,7 +2756,7 @@ fn mutation_check_registry_loads_fresh_checkout_index_per_call() {
             assert!(vs.is_empty(), "live call {call} failed: {vs:?}");
             assert!(verified.verified_anchors.contains("probe-adverse"));
         }
-        println!("{CHILD_DONE_MARKER}");
+        println!("\n{CHILD_DONE_MARKER}");
         return;
     }
 
@@ -2880,7 +2880,7 @@ fn mutation_temp_git_repo_ignores_developer_hooks() {
         let (vs, verified) = check_registry(&base_reg, None, &crate_root);
         assert!(vs.is_empty(), "{vs:?}");
         assert!(verified.verified_anchors.contains("probe-adverse"));
-        println!("{CHILD_DONE_MARKER}");
+        println!("\n{CHILD_DONE_MARKER}");
         return;
     }
 
@@ -2934,7 +2934,7 @@ fn mutation_sandbox_temp_dir_is_absolute_under_relative_tmpdir() {
         mutation_check_registry_loads_fresh_checkout_index_per_call();
         mutation_temp_git_repo_ignores_developer_hooks();
 
-        println!("{CHILD_DONE_MARKER}");
+        println!("\n{CHILD_DONE_MARKER}");
         return;
     }
 
@@ -2977,7 +2977,7 @@ fn mutation_temp_git_repo_hooks_config_handles_hash_in_sandbox_path() {
         // global core.hooksPath and local init_temp_git_repo core.hooksPath are verified end-to-end.
         mutation_temp_git_repo_ignores_developer_hooks();
 
-        println!("{CHILD_DONE_MARKER}");
+        println!("\n{CHILD_DONE_MARKER}");
         return;
     }
 
