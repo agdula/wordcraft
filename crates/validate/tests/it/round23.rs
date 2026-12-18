@@ -343,7 +343,7 @@ fn retry_case(far: bool, reverse: bool, duplicate: bool) {
     assert_eq!(a.central_directory_start(), u64::from(start));
     assert_eq!(a.offset(), 0);
     assert_eq!(a.len(), 5);
-    assert_eq!(a.file_names().collect::<std::collections::HashSet<_>>(), recs.iter().map(|r| std::str::from_utf8(&r.name).unwrap()).collect());
+    assert_eq!(a.file_names().map(|name| name.unwrap().into_owned()).collect::<std::collections::HashSet<_>>(), recs.iter().map(|r| std::str::from_utf8(&r.name).unwrap()).collect());
     println!("reader start={start}, len=5, embedded={embedded}, tail_from={tail_lo}");
     let r = run(&format!("retry far={far} reverse={reverse} duplicate={duplicate}"), &z);
     disputed("retry", &r).unwrap();
