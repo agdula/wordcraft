@@ -1011,7 +1011,8 @@ fn reader_accepts_central_record(header: &[u8], extra: &[u8], comment: &[u8], di
             0x5455 => {
                 // Reserved flags can make this record's metadata ambiguous. Keep the
                 // independent directory walk conservative even if the reader ignores them.
-                if field.first().is_some_and(|flags| flags & !0b111 != 0) {
+                let [flags, ..] = field else { return None };
+                if flags & !0b111 != 0 {
                     return None;
                 }
                 match zip::extra_fields::ExtendedTimestamp::try_from_reader(&mut Cursor::new(extra.get(offset..)?), len, false) {
