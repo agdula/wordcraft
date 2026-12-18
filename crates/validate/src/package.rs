@@ -936,8 +936,9 @@ fn name_crc32(bytes: &[u8]) -> u32 {
     !crc
 }
 
-/// Decode a central name as zip 3.0.0 does, before the package's leading-slash trim.
-/// Unicode Path fields replace the current raw name in order, even with the UTF-8 flag.
+/// Independently decode the central name before the package's leading-slash trim.
+/// Respect the language flag and verify Unicode Path fields. If the archive reader
+/// disagrees, the directory identity checks suppress findings based on ambiguous names.
 /// Bad CRCs and non-UTF-8 replacements are rejected, never treated as fallback names.
 fn decode_zip_name<'a>(mut raw: &'a [u8], utf8: bool, extra: &'a [u8]) -> Option<String> {
     let mut unicode = false;

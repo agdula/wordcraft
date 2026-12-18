@@ -8757,9 +8757,9 @@ mod budget_tests {
         assert_eq!(report.verdict, Verdict::Incomplete, "findings: {:?}", report.findings);
     }
 
-    /// CodeRabbit PR#18 (CWE-409): successful reads exceeding `part_bytes` must still charge `total_bytes`.
+    /// A stream that exceeds its declared size must not use up the budget for other parts.
     #[test]
-    fn coderabbit_oversized_part_decompression_charges_total_budget() {
+    fn declared_size_caps_oversized_part_decompression() {
         use std::io::{Cursor, Write};
         use zip::write::SimpleFileOptions;
 
@@ -8785,7 +8785,7 @@ mod budget_tests {
         }
         let mut bytes = w.finish().unwrap().into_inner();
         // Forge `word/over1.xml`'s declared uncompressed size in both local and central headers so
-        // it bypasses the header pre-check and trips `buf.len() > limits.part_bytes` during inflate.
+        // it bypasses the header pre-check. The ZIP reader must enforce the declared size while inflating.
         for (sig, usize_at, nlen_at, name_at) in [(b"PK\x03\x04", 22, 26, 30), (b"PK\x01\x02", 24, 28, 46)] {
             for i in 0..bytes.len().saturating_sub(name_at) {
                 if bytes.get(i..i + 4) != Some(sig) {
@@ -8801,10 +8801,10 @@ mod budget_tests {
         let report = validate_bytes_limited(&bytes, Limits { part_bytes, total_bytes: prefix + 550, ..Limits::default() });
         assert_eq!(report.verdict, Verdict::Incomplete, "{report:?}");
         assert!(
-            report.coverage_notes.iter().any(|n| n.contains("word/over1.xml") && n.contains("decompresses past the 450-byte per-part limit")),
+            report.coverage_notes.iter().any(|n| n.contains("word/over1.xml") && n.contains("could not be decompressed")),
             "{report:?}"
         );
-        assert!(report.coverage_notes.iter().any(|n| n.contains("word/over2.xml") && n.contains("total limit")), "{report:?}");
+        assert!(!report.coverage_notes.iter().any(|n| n.contains("word/over2.xml") && n.contains("total limit")), "{report:?}");
     }
 
     /// The byte-limit test's twin at the archive entry limit: the

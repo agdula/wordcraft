@@ -482,25 +482,24 @@ fn eocd64_coordinate_witness() {
     assert_eq!(reader.central_directory_start(), 1959);
     assert_eq!(reader.offset(), 56);
     assert_eq!(reader.central_directory_start(), real_at);
-    assert_eq!(reader.len(), 5);
+    assert_eq!(reader.len(), recs.len());
     assert!(decoy_at > real_at);
+    assert_disputed(&run("Zip64 reader retains distinct raw names", &z));
 }
 
 // Instance 4: the latest EOCD finds a CDFH signature but that central header is truncated.
-// get_metadata retries the earlier, honest EOCD after read_central_header fails.
+// The maintained reader rejects a truncated directory instead of retrying an earlier footer.
 #[test]
-fn reader_retry_earlier_eocd() {
+fn reader_rejects_truncated_latest_eocd() {
     let mut z = plain(&clean_recs(false));
-    let honest = zip::ZipArchive::new(Cursor::new(z.as_slice())).unwrap().central_directory_start();
+    assert_eq!(zip::ZipArchive::new(Cursor::new(z.as_slice())).unwrap().len(), 5);
     let broken = z.len() as u32;
     z.extend(0x0201_4b50u32.to_le_bytes());
     write_eocd(&mut z, 1, 4, broken);
-    let reader = zip::ZipArchive::new(Cursor::new(z.as_slice())).unwrap();
-    assert_eq!(reader.central_directory_start(), honest);
-    assert_eq!(reader.len(), 5);
-    let r = run("instance 4 retry earlier EOCD", &z);
-    assert_eq!(r.verdict, Verdict::Incomplete);
-    assert!(r.findings.is_empty());
+    assert!(zip::ZipArchive::new(Cursor::new(z.as_slice())).is_err());
+    let r = run("instance 4 truncated latest EOCD", &z);
+    assert_eq!(r.verdict, Verdict::Fail);
+    assert_eq!(rules(&r), ["PKG-NOT-ZIP"]);
 }
 
 // Instance 5: the advertised zip32 offset points four bytes before the real CDFH.
@@ -720,8 +719,10 @@ fn zip32_disk_count_must_agree_with_total() {
     let mut z = plain(&same_name_recs());
     let end = z.len() - 22;
     z[end + 8..end + 10].copy_from_slice(&5u16.to_le_bytes());
-    assert_eq!(zip::ZipArchive::new(Cursor::new(z.as_slice())).unwrap().len(), 5);
-    assert_disputed(&run("extent on-disk count differs", &z));
+    assert!(zip::ZipArchive::new(Cursor::new(z.as_slice())).is_err());
+    let r = run("extent on-disk count differs", &z);
+    assert_eq!(r.verdict, Verdict::Fail);
+    assert_eq!(rules(&r), ["PKG-NOT-ZIP"]);
 }
 
 // The unwalked suffix remains unknown. Preserve proven prefix duplicates even when

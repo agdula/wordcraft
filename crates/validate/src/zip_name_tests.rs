@@ -3,19 +3,18 @@ use super::*;
 mod raw_zip;
 use raw_zip::{Record, build};
 
-/// H6-P12: the independent ZIP reader is the oracle for every decoding branch.
+/// Unambiguous names agree with the reader. Malformed or competing encodings
+/// are covered by the separate directory-disagreement checks.
 #[test]
 fn h6_p12_decoder_matches_zip_file_name() {
     let mut records = vec![
         Record::new(b"f\x80.xml", 0, b""),
         Record::new(b"f\x81.xml", 0, b""),
         Record::new("fü.xml", 0x800, b""),
-        Record::new(b"f\xff\xff.xml", 0x800, b""),
         Record::new("f�.xml", 0x800, b""),
         Record::new(b"a", 0, b"").unicode(1, b"a", "α".as_bytes()),
         Record::new(b"a", 0, b"").unicode(7, b"a", "β".as_bytes()),
         Record::new("é", 0x800, b"").unicode(1, "é".as_bytes(), "γ".as_bytes()),
-        Record::new(b"a", 0, b"").unicode(1, b"a", b"b").unicode(7, b"b", "δ".as_bytes()),
     ];
     // Pin the entire CP437 table, including ASCII/control bytes and its box-drawing range.
     records.extend((0u8..=255).map(|b| Record::new([b], 0, b"")));
@@ -29,12 +28,17 @@ fn h6_p12_decoder_matches_zip_file_name() {
 }
 
 #[test]
-fn unicode_path_rejects_bad_crc_and_utf8_like_zip() {
+fn independent_decoder_rejects_bad_unicode_path_even_when_zip_accepts_the_fallback() {
     let mut bad_crc = Record::new(b"a", 0, b"").unicode(1, b"a", b"b");
     bad_crc.extra[5] ^= 1;
     for r in [bad_crc, Record::new(b"a", 0, b"").unicode(1, b"a", b"\xff")] {
         assert!(decode_zip_name(&r.name, false, &r.extra).is_none());
-        assert!(zip::ZipArchive::new(Cursor::new(build(&[r]))).is_err());
+        let bytes = build(&[r]);
+        let archive = zip::ZipArchive::new(Cursor::new(bytes.as_slice())).unwrap();
+        assert_eq!(archive.name_for_index(0).unwrap().unwrap(), "a");
+        let report = crate::validate_bytes(&bytes);
+        assert_eq!(report.verdict, crate::Verdict::Incomplete);
+        assert!(!report.checks_run.contains(&"PKG-DUP-ENTRY"));
     }
 }
 
