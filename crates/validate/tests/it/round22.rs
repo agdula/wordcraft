@@ -632,7 +632,7 @@ fn reader_retry_same_start_different_raw_count() {
         recs.len(),
         reader.offset(),
         reader.len(),
-        (0..reader.len()).map(|i| reader.name_for_index(i).unwrap()).collect::<Vec<_>>()
+        (0..reader.len()).map(|i| reader.name_for_index(i).unwrap().unwrap()).collect::<Vec<_>>()
     );
     assert_disputed(&run("instance 4 same start, different raw count", &z));
 }
@@ -662,7 +662,7 @@ fn same_start_nested_count_disagreement() {
     println!(
         "NESTED-SAME-START parser_count=6 reader_raw_count=5 parser_eocd={parser_eocd} reader_eocd={} start={start} offset=0 len=5 names={:?}",
         parser_eocd + 22,
-        (0..reader.len()).map(|i| reader.name_for_index(i).unwrap()).collect::<Vec<_>>()
+        (0..reader.len()).map(|i| reader.name_for_index(i).unwrap().unwrap()).collect::<Vec<_>>()
     );
     assert_disputed(&run("same start nested EOCD count disagreement", &z));
 }

@@ -4642,7 +4642,7 @@ fn misplaced_markup_problem(ev: &Event<'_>, event: usize, outside_root: bool) ->
 
 /// Check whether the text event consists entirely of XML whitespace characters.
 pub(crate) fn is_whitespace(e: &quick_xml::events::BytesText) -> bool {
-    e.as_ref().iter().all(|b| matches!(b, b' ' | b'\t' | b'\n' | b'\r'))
+    e.iter().all(|b| matches!(b, b' ' | b'\t' | b'\n' | b'\r'))
 }
 
 enum GeneralRefOutcome {

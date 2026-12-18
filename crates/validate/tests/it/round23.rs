@@ -877,7 +877,7 @@ fn reader_tolerated_extra_io_remains_accepted() {
             let mut a = zip::ZipArchive::new(Cursor::new(z.as_slice())).unwrap();
             let f = a.by_name("word/footnotes.xml").unwrap();
             let record = f.central_header_start() as usize;
-            (record, record + 46 + f.name().len())
+            (record, record + 46 + f.name_raw().len())
         };
         let mut extra = Vec::new();
         le16(&mut extra, tag);
@@ -916,7 +916,7 @@ fn unicode_path_case_collision_fires_from_decoded_names() {
             let f = a.by_name(raw_name).unwrap();
             let record = f.central_header_start() as usize;
             let old_extra_len = u16::from_le_bytes(z[record + 30..record + 32].try_into().unwrap());
-            (record, record + 46 + f.name().len(), old_extra_len)
+            (record, record + 46 + f.name_raw().len(), old_extra_len)
         };
         let mut payload = Vec::new();
         payload.push(1);
